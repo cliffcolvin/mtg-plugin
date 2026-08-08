@@ -1,0 +1,26 @@
+# The skills in this repo call tools that live in a DIFFERENT repository, on a
+# server that deploys independently. Renaming a tool there breaks every skill
+# here, for everyone who has already installed the plugin, with no error anyone
+# would notice — the agent simply stops being able to do the thing.
+#
+# So this asks the live server what it actually offers and fails if a skill
+# references something that is gone. Scheduled as well as on push, because the
+# break comes from the other repo: nothing here would have changed.
+name: verify tool names
+
+on:
+  push:
+  pull_request:
+  schedule:
+    # Daily. A rename should surface within a day, not whenever someone
+    # happens to open a PR against a repo that changes a few times a year.
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check every tool the skills reference still exists
+        run: python3 scripts/verify_tools.py

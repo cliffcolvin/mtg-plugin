@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "mtg": {
+      "type": "http",
+      "url": "https://mtgbench.com/mcp"
+    }
+  }
+}
