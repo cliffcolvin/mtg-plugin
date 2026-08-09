@@ -20,6 +20,45 @@ claude mcp add --transport http mtg https://mtgbench.com/mcp
 Claude.ai: Settings → Connectors → Add custom connector →
 `https://mtgbench.com/mcp`
 
+## Adding your API key
+
+Everything works anonymously except the three collection tools
+(`my_collection`, `what_can_i_build`, `search_my_collection`), which need to
+know whose collection to read. The key travels as a header on the MCP server
+entry; there is nowhere to type it at chat time.
+
+```bash
+claude mcp add --transport http mtg https://mtgbench.com/mcp \
+  --header "X-API-Key: YOUR_KEY_HERE"
+```
+
+Or, for a client configured through a JSON `mcpServers` block:
+
+```json
+{
+  "mcpServers": {
+    "mtg": {
+      "type": "http",
+      "url": "https://mtgbench.com/mcp",
+      "headers": { "X-API-Key": "YOUR_KEY_HERE" }
+    }
+  }
+}
+```
+
+`Authorization: Bearer YOUR_KEY_HERE` works too. Get a key at
+https://mtgbench.com/account/api-keys
+
+Two things that catch people out:
+
+- **There is no session fallback.** Being signed in at mtgbench.com in a browser
+  does nothing for an MCP client. A client that cannot send headers cannot reach
+  the collection tools.
+- **A bad key fails quietly.** An expired, mistyped, or unattached key is not
+  rejected; the request is just anonymous. The collection tools then say "this
+  tool needs a free API key", exactly as they would with no key at all. If you
+  believe you have a key and see that message, suspect the header.
+
 ## The skills
 
 | Skill | Use it when |
@@ -57,6 +96,9 @@ Free and anonymous is enough for real use. A free API key raises the limits
 roughly tenfold and gives you a private bucket that other people's traffic
 cannot drain: https://mtgbench.com/account/api-keys
 
+See [Adding your API key](#adding-your-api-key) for where it goes. A key sitting
+in a password manager does not raise anyone's limits.
+
 Full limits and API docs: https://mtgbench.com/docs/api
 
 ## A note on tool names
@@ -67,8 +109,10 @@ The callable tool name is prefixed differently by each client
 refer to tools by bare name and match on the suffix, so they work in both.
 
 The server lives in a separate repository and deploys independently, so
-`scripts/verify_tools.py` runs in CI (and daily) to fail loudly if a skill here
-references a tool the live server no longer offers.
+`scripts/verify_tools.py` runs in CI (and daily) to fail loudly if anything here
+promises something the live server no longer delivers: a renamed tool, a renamed
+parameter or response field, or a capability the docs claim that the server does
+not actually perform.
 
 ## Contributing
 

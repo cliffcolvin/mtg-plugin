@@ -1,11 +1,14 @@
 # The skills in this repo call tools that live in a DIFFERENT repository, on a
 # server that deploys independently. Renaming a tool there breaks every skill
 # here, for everyone who has already installed the plugin, with no error anyone
-# would notice — the agent simply stops being able to do the thing.
+# would notice: the agent simply stops being able to do the thing.
 #
-# So this asks the live server what it actually offers and fails if a skill
-# references something that is gone. Scheduled as well as on push, because the
-# break comes from the other repo: nothing here would have changed.
+# So this asks the live server what it actually offers and fails if the docs
+# promise something that is gone. It covers tool names, the parameter and
+# response fields the skills quote, and one behaviour (the Commander
+# color-identity check the skills route the agent to). Scheduled as well as on
+# push, because the break comes from the other repo: nothing here would have
+# changed.
 name: verify tool names
 
 on:
@@ -22,5 +25,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check every tool the skills reference still exists
+      - name: Check every name and capability the docs promise still exists
         run: python3 scripts/verify_tools.py

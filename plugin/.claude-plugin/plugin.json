@@ -2,7 +2,7 @@
   "name": "mtg",
   "displayName": "Magic: The Gathering",
   "version": "0.1.0",
-  "description": "Magic: The Gathering deckbuilding, rules adjudication, and collection tools. Grounds every answer in real card data, official rulings, and ~692k real decklists instead of recall.",
+  "description": "Magic: The Gathering deckbuilding, rules adjudication, and collection tools. Grounds every answer in real card data, official rulings, and EDHREC commander stats instead of recall.",
   "author": {
     "name": "Cliff Colvin",
     "url": "https://mtgbench.com"

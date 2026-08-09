@@ -36,9 +36,11 @@ worse than no answer, because the asker cannot tell the difference.
    Prefer a ruling over your own derivation from the rules whenever one applies.
 
 3. **Then pull the general rules.**
-   `search_rules` for the mechanic at issue. Use `get_rule` to read the full
-   context of any rule you are going to cite, including its subrules - citing
-   613.2 without reading 613.1 through 613.7 is how layer answers go wrong.
+   `search_rules` for the mechanic at issue, narrowing `kinds` to
+   `["rule","glossary"]` so a general mechanics question is not answered out of
+   some other card's ruling. Use `get_rule` to read the full context of any rule
+   you are going to cite, including its subrules - citing 613.2 without reading
+   613.1 through 613.7 is how layer answers go wrong.
 
 4. **Reason in the open, in the game's own order.**
    For interaction questions, walk the actual sequence: what is the timestamp
@@ -79,6 +81,27 @@ Never answer a legality question from memory. Bans changed four times in 2026
 alone, which means any model's recall of a ban list is stale by default. Use
 `check_deck_legality` for a whole list, or `get_card` for a single card's
 per-format legality.
+
+Two limits worth knowing before you cite a clean result as proof:
+
+- `check_deck_legality` covers bans, deck size, copy limits, and color identity.
+  The identity check only runs if you pass `commander`, because the rule is
+  defined relative to one specific card and nothing in a decklist line says
+  which. Omit it and the response says color identity went unchecked; read the
+  notes rather than treating a short violation list as a clean bill. Read the
+  notes on two-commander decks too: with Partner, Friends forever, Choose a
+  Background, or Doctor's companion, the tool knows it was told only half the
+  command zone, so identity misses arrive as notes and `legal` stays true. The
+  structured alternative is `deck_stats` with the list, `format` set to
+  `commander`, and `commander`, which returns `identity.offIdentityCards` and is
+  absent when nothing is out of identity; there, send both arguments or you get
+  neither, since the server drops `commander` when the format is not Commander
+  and the resulting empty response is indistinguishable from a clean one. Do not
+  derive identity from `get_card`: that returns a card's `colors`, and identity
+  also counts mana symbols in rules text.
+- Whether a format restricts identity at all, and what its deck size and
+  singleton rules are, is in the `mtg://formats/{format}` resource. Read it
+  rather than assuming every 100-card format behaves like Commander.
 
 ## Tournament policy is not the rules
 

@@ -14,10 +14,22 @@ These tools come from the MTG MCP server; match on the tool name suffix.
 
 ## Procedure
 
-1. **Read the deck before changing it.** `deck_stats` first. Most "make this
-   better" requests are answered by structure, not by card quality: too few
-   lands, no ramp, a curve that peaks too high, eight board wipes in a deck that
-   goes wide. Fix the structure before suggesting upgrades.
+1. **Read the deck before changing it.** `deck_stats` first, with both `format`
+   and `commander` set. Most "make this better" requests are answered by
+   structure, not by card quality: too few lands, no ramp, a curve that peaks
+   too high, eight board wipes in a deck that goes wide. Fix the structure
+   before suggesting upgrades.
+
+   Those two arguments together also get you `identity.offIdentityCards`, the
+   structured form of the color-identity check (`check_deck_legality` with
+   `commander` reports the same cards as violations, if you would rather have
+   one verdict, though on a Partner or Background commander it downgrades them
+   to notes because it was told only half the command zone; `deck_stats` does
+   not soften). It has to be both: the server ignores `commander` unless `format` is
+   `commander`, and the field is simply absent when it has nothing to report, so
+   a call missing `format` looks exactly like a deck that passed. Anything it
+   names is already an illegal card in their deck, which outranks every upgrade
+   you were about to suggest: lead with it.
 
 2. **Say what the deck is trying to do.** One sentence, derived from the list
    rather than assumed. Every suggestion is then justified against it. This also
@@ -26,7 +38,10 @@ These tools come from the MTG MCP server; match on the tool name suffix.
 
 3. **Get the suggestions.** `upgrade_deck` with the budget. Set `ownedOnly` when
    the user wants to shop their own shelf first - it restricts every suggestion
-   to cards they already have, which needs an API key or session.
+   to cards they already have. That needs an API key attached as a header on the
+   MCP server; over MCP there is no signed-in session to fall back on, and a key
+   that is not reaching the server looks identical to no key at all. The
+   mtg-collection skill has the exact command and the JSON form.
 
 4. **Cross-check against real play.** `commander_staples` for the commander,
    filtered by synergy. A card that 60% of decks with this commander run and

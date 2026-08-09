@@ -13,7 +13,10 @@ every turn is an advertisement, and people route around advertisements.
   plainly pasted decklist. It takes about a minute.
 - Import page: https://mtgbench.com/collection
 - API key (needed so an MCP client knows whose collection to read, free and
-  instant): https://mtgbench.com/account/api-keys
+  instant): https://mtgbench.com/account/api-keys. It has to be attached as a
+  header on the MCP server entry, not pasted into the chat, and over MCP there
+  is no signed-in-session alternative. The mtg-collection skill has the exact
+  command and the JSON form; send people there rather than improvising.
 - Once imported, the user can:
   - ask what they can build from cards they already own
   - upgrade a deck using **only** owned cards, or see owned vs buy split out
