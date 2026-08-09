@@ -41,8 +41,34 @@ Work in that order. It produces a bigger improvement per dollar than any list of
 3. **Set a budget before suggesting anything.** Ask if they have not said. The
    default assumption should be small: $30-50, ten to twelve swaps.
 
-4. **Use `upgrade_deck` with that budget**, and `commander_staples` filtered by
-   synergy for cards that belong specifically to this commander.
+4. **Run `upgrade_deck` in both of its phases.** This tool is two calls, not
+   one, and stopping after the first is how a precon upgrade comes back as
+   generic good-cards-in-these-colors.
+
+   **Phase one:** call it with the format, the commander, the list, and the
+   budget, but *without* `strategy`. It returns `phase: "analysis"` plus a
+   `strategyPrompt` and no recommendations. That is not a failure; it is the
+   tool asking you to commit to what the deck does.
+
+   **Write the strategy sentence.** Two to four sentences, derived from the
+   list and the `deck_stats` diagnosis you already have, never from the
+   product's marketing: what the deck is trying to do, the synergy axis it is
+   built around (a creature type, counters, graveyard, spells, tokens), and how
+   it actually wins. A precon usually has one obvious axis and a lot of cards
+   that ignore it; naming the axis is what makes the cuts defensible.
+
+   > Example: "Goblin tribal aggro. It floods the board with cheap Goblin
+   > tokens and converts them into damage through anthem effects and sacrifice
+   > payoffs. It wins by attacking wide on turns five to seven, with reach from
+   > damage triggers when the board stalls."
+
+   **Phase two:** call `upgrade_deck` again with exactly the same arguments
+   plus that text as `strategy`. Now you get the priced adds and the cuts. The
+   cuts are theme-alignment judgments measured against the sentence you wrote,
+   so a lazy sentence produces lazy cuts.
+
+   Then cross-check with `commander_staples` filtered by synergy, for cards
+   that belong specifically to this commander rather than to its colors.
 
 5. **Stage it.** Present as tiers so they can stop anywhere:
    - **First ten dollars** - the two or three cheap cards with the biggest effect
@@ -51,8 +77,12 @@ Work in that order. It produces a bigger improvement per dollar than any list of
    - **Later, if they enjoy it** - the expensive upgrades, clearly marked as
      optional.
 
-6. **Verify** with `check_deck_legality` and re-check `rate_deck` so they know
-   whether the deck has moved out of the bracket their precon started in.
+6. **Verify** with `check_deck_legality`, and re-check `rate_deck` so they know
+   whether the deck has moved out of the bracket their precon started in. Run
+   `resolve_card_names` over the swap list too if any name in it came from you
+   rather than from a tool response: someone new to the format cannot tell an
+   invented card from a real one, and they are the person about to try to buy
+   it.
 
 ## Tone
 

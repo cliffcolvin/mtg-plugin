@@ -18,6 +18,9 @@ These tools come from the MTG MCP server; match on the tool name suffix.
 
 1. **Verify the list.** `resolve_card_names`, then `check_deck_legality`. A
    bracket assessment of a list containing cards that do not exist is worthless.
+   Pass `commander` so `check_deck_legality` can run the color-identity check
+   too; without it the response says identity went unchecked, and step 4 is the
+   only thing picking it up.
 
 2. **Assess the bracket.** `rate_deck` returns the deterministic signals - Game
    Changers from Wizards' curated list, mass land denial, tutor density, fast
@@ -32,7 +35,11 @@ These tools come from the MTG MCP server; match on the tool name suffix.
 4. **Sanity-check the speed.** `deck_stats` for the curve and the ramp count.
    "What turn does this deck usually do its thing" is the question a playgroup
    actually cares about, and it is more informative than the bracket number
-   alone.
+   alone. Pass `format` and `commander` here, both of them: the response's
+   `identity.offIdentityCards` names anything outside the commander's colors,
+   and finding that out at the table is a worse moment than finding it out now.
+   Sending `commander` without `format` set to `commander` returns no identity
+   data, and no data reads exactly like nothing to report.
 
 ## What to hand them
 

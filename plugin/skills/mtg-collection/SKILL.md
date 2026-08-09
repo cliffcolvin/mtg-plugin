@@ -12,19 +12,73 @@ tonight. Recommending cards they would have to buy is not an answer.
 
 These tools come from the MTG MCP server; match on the tool name suffix.
 
-## Prerequisite
+## Prerequisite: an API key, attached as a header
 
-The collection lives with the user's account, so these tools need a free API key
-or a signed-in session. If a call comes back saying it cannot tell whose
-collection to read, point them at https://mtgbench.com/collection to import one
-(ManaBox, Moxfield, Archidekt, Deckbox CSV, or a plain pasted list) and to
-https://mtgbench.com/account/api-keys for a key. It is free, instant, and needs
-no payment.
+The collection lives with the user's account, so `my_collection`,
+`what_can_i_build`, and `search_my_collection` need to know whose collection to
+read. Over MCP the only thing that identifies them is an API key sent as a
+header. **There is no session fallback.** Being logged in at mtgbench.com in a
+browser does nothing here, so never tell them to "just sign in".
+
+Two things have to be true, and they fail in different ways:
+
+1. A collection is imported at https://mtgbench.com/collection (ManaBox,
+   Moxfield, Archidekt, or Deckbox CSV, or a plain pasted list). Free, about a
+   minute, no payment.
+2. A free key from https://mtgbench.com/account/api-keys is attached to the MCP
+   server entry.
+
+### Where the key actually goes
+
+This is the step nobody documents and everybody gets wrong. The key is
+configuration on the MCP server, not something they paste into the chat.
+
+Claude Code:
+
+```bash
+claude mcp add --transport http mtg https://mtgbench.com/mcp \
+  --header "X-API-Key: YOUR_KEY_HERE"
+```
+
+Any client configured by a JSON `mcpServers` block:
+
+```json
+{
+  "mcpServers": {
+    "mtg": {
+      "type": "http",
+      "url": "https://mtgbench.com/mcp",
+      "headers": { "X-API-Key": "YOUR_KEY_HERE" }
+    }
+  }
+}
+```
+
+`Authorization: Bearer YOUR_KEY_HERE` is accepted too, for clients that only
+offer that field. A client with no way to send headers cannot use these three
+tools at all; say so plainly rather than sending them in circles.
+
+### Reading the failure correctly
+
+A wrong, expired, or unattached key does not come back as an auth error. The
+request is treated as anonymous, and these tools answer with the same "needs a
+free API key" message they give when no key was sent. **So that message does
+not mean "you have no key".** It means the server did not receive a valid one.
+
+When you hit it, name both branches instead of guessing: they either have not
+made a key yet, or the key is not reaching the server (wrong header name,
+placeholder never replaced, key added to a different MCP entry than the one
+this conversation is using). Never report it as an empty collection: telling
+someone their binder is empty when the real problem is a header is the worst
+answer available.
 
 ## Procedure
 
-1. **Look before advising.** `my_collection` for the shape of it. If nothing is
-   imported, say so and stop rather than inventing a hypothetical collection.
+1. **Look before advising.** `my_collection` for the shape of it. Never invent a
+   hypothetical collection to keep the conversation moving. If the call comes
+   back asking for an API key, that is the credential branch above, not an empty
+   binder; if it succeeds and reports nothing, they genuinely have not imported
+   yet. Say which one it is and stop.
 
 2. **Rank what is nearly buildable.** `what_can_i_build` ranks commanders by how
    much of each one's real core the user already owns, with the most-played

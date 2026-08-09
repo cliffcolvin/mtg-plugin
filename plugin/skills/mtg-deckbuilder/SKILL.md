@@ -22,12 +22,22 @@ deckbuilders repeatedly:
   exactly 99. Not 94, not 101. Count before you present.
 - **The commander is not in the 99.**
 - **Singleton is singleton.** One copy of everything except basic lands.
-- **Every card is real.** Run the finished list through `resolve_card_names`.
-  Any `not_found` gets removed and replaced, never quietly left in.
+- **Every card is real.** Run the finished list through `resolve_card_names`
+  before it reaches the reader, not after. Any `not_found` gets removed and
+  replaced, never quietly left in. This is the one check that costs a single
+  batched call and prevents the failure this whole plugin exists for.
 - **Color identity holds.** Every card's identity must fit inside the
-  commander's, including mana symbols in rules text. `check_deck_legality`
-  catches this; do not eyeball it.
-- **Nothing is banned.** Same call. Do not answer from memory.
+  commander's. Identity counts mana symbols in rules text, not just the mana
+  cost, so a card can be colorless and still be off-limits: Azorius Signet
+  costs {2} and has a white-blue identity. Step 4 is how you check it.
+- **Nothing is banned.** `check_deck_legality` covers bans, deck size, copy
+  limits, and, when you pass `commander`, color identity. Do not answer from
+  memory.
+
+For a format other than Commander, read the `mtg://formats/{format}` resource
+before applying any of this. It gives that format's real deck size, whether it
+is singleton, and whether it restricts color identity at all, rather than you
+assuming Commander's numbers hold.
 
 ## Procedure
 
@@ -42,8 +52,8 @@ and how it wins. Everything downstream gets measured against that sentence.
 
 ### 2. Ground it in what people actually play
 
-`commander_staples` on the commander. This is ~692,000 real decklists, not
-recall.
+`commander_staples` on the commander. This is EDHREC's aggregate across 2,631
+commanders, not recall.
 
 Read both numbers it returns. **Deck count** says "most decks run this".
 **Synergy** says "decks with this commander run it far more than decks
@@ -73,12 +83,50 @@ are. Typical starting points for a mid-power deck:
 Treat these as a starting shape, not a rule. Say out loud when you deviate and
 why.
 
-### 4. Check the curve
+### 4. Check the curve, and the color identity
 
 `deck_stats` gives the mana curve, color pips against sources, functional
 buckets, and opening-hand probabilities. Look at it before presenting, not
 after. A curve that peaks at five with eight ramp pieces is a deck that loses
 to itself.
+
+**Pass both `format` (set to `commander`) and `commander` on this call, even if
+you only came for the curve.** Both are required: the server discards
+`commander` unless the format is Commander, so sending the commander alone
+returns no identity data at all. With both set, the response's
+`identity.offIdentityCards` names every card in the list whose color identity
+falls outside the commander's; the field is absent when there are none. That is
+the color-identity check. Anything it names gets cut and replaced before you
+present, no argument.
+
+The absence of that field is what "clean" looks like, so a call that forgot
+`format` is indistinguishable from a deck that passed. If you did not send both
+arguments, you did not run this check.
+
+Two tools answer this, and only these two, so do not substitute anything else:
+
+- `check_deck_legality` with `commander` set reports every off-identity card as
+  a legality **violation**, alongside bans, deck size, and copy limits. Pass
+  `commander` or it cannot run the check, and it will say so in its notes rather
+  than pretend the deck is clean. Prefer this when you want one verdict.
+  One exception to read for: if the commander has Partner, Friends forever,
+  Choose a Background, or Doctor's companion, the deck has two commanders and
+  the tool was only told one, so it downgrades identity misses to **notes** and
+  still returns `legal: true`. Read the notes on those decks; a clean `legal`
+  flag is not an identity pass there.
+- `deck_stats` with `format: "commander"` and `commander` set returns
+  `identity.offIdentityCards`, the same finding as structured data. Prefer this
+  when you are already calling `deck_stats` for the curve.
+- `find_combos` and `upgrade_deck` filter *their own suggestions* to the
+  commander's identity when you pass `format` and `commander`. That keeps new
+  cards clean; it says nothing about the cards already in the list.
+- `get_card` returns a card's `colors`, which is not its color identity.
+  Azorius Signet reports no colors and is still a white-blue card.
+
+And do not fall back to reading the list yourself. Colorless-looking cards with
+colored activated abilities (signets, talismans), lands with colored abilities,
+and cards with off-color reminder text are exactly the ones a human eye skips,
+and they are why this check is mechanical.
 
 ### 5. Check for accidental combos and the bracket
 
@@ -88,8 +136,17 @@ for, say whether the deck matches it, and name the specific cards moving it up.
 
 ### 6. Verify, then present
 
-Run `check_deck_legality` and `resolve_card_names` on the final list. Fix
-anything they flag. Then present.
+Three checks on the final list, in this order, before any of it is shown:
+
+1. `resolve_card_names` on every card you are about to name. Any `not_found`
+   is a card you invented; remove it and fill the slot.
+2. `check_deck_legality` for bans, deck size, and copy limits.
+3. `deck_stats` again, with both `format` and `commander`, if the list changed
+   since step 4, and confirm `identity.offIdentityCards` is still absent.
+
+Fix everything they flag, then present. A list that goes out unverified is the
+one failure mode this skill cannot recover from, because the reader has no way
+to tell a real card from a plausible one.
 
 ## Output
 
